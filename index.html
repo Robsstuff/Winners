@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Historical House Winners</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0a0f;
+    color: #fff;
+    font-family: 'Cinzel', serif;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Starfield */
+  .stars {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .star {
+    position: absolute;
+    background: #fff;
+    border-radius: 50%;
+    animation: twinkle var(--d) ease-in-out infinite alternate;
+  }
+  @keyframes twinkle {
+    from { opacity: var(--min); }
+    to   { opacity: var(--max); }
+  }
+
+  /* Main scene */
+  #scene {
+    position: relative;
+    z-index: 1;
+    width: 600px;
+    text-align: center;
+  }
+
+  /* Credits scroll container */
+  #credits-wrap {
+    height: 100vh;
+    overflow: hidden;
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+  }
+
+  #credits {
+    position: absolute;
+    width: 100%;
+    text-align: center;
+    top: 100vh;
+    animation: scroll 30s linear forwards;
+    animation-delay: 0.5s;
+    padding-bottom: 60px;
+  }
+
+  @keyframes scroll {
+    0%   { top: 100vh; }
+    100% { top: -1400px; }
+  }
+
+  .main-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 2.6rem;
+    font-weight: 900;
+    color: #ffd700;
+    text-shadow: 0 0 30px rgba(255,215,0,0.6), 0 0 60px rgba(255,215,0,0.3);
+    letter-spacing: 0.05em;
+    line-height: 1.2;
+    margin-bottom: 0.3em;
+  }
+
+  .subtitle {
+    font-family: 'Cinzel', serif;
+    font-size: 1rem;
+    color: #a89060;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    margin-bottom: 80px;
+  }
+
+  .year-block {
+    margin: 40px auto;
+    width: 360px;
+  }
+
+  .year-label {
+    font-size: 0.85rem;
+    letter-spacing: 0.4em;
+    color: #667;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .winner-name {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    position: relative;
+    display: inline-block;
+    padding: 0.1em 0.5em;
+  }
+
+  .winner-name::before,
+  .winner-name::after {
+    content: '—';
+    color: currentColor;
+    opacity: 0.4;
+    margin: 0 0.3em;
+  }
+
+  /* House colours */
+  .elliott { color: #ffe066; text-shadow: 0 0 20px rgba(255,224,102,0.5); }
+  .fraser  { color: #4fc3f7; text-shadow: 0 0 20px rgba(79,195,247,0.5); }
+  .jackson { color: #81c784; text-shadow: 0 0 20px rgba(129,199,132,0.5); }
+  .bradman { color: #ef5350; text-shadow: 0 0 20px rgba(239,83,80,0.5); }
+
+  .divider {
+    width: 200px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #ffd700, transparent);
+    margin: 50px auto;
+    opacity: 0.4;
+  }
+
+  /* Tally screen */
+  #tally-screen {
+    position: fixed;
+    inset: 0;
+    background: #0a0a0f;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 1.5s ease;
+    flex-direction: column;
+    gap: 40px;
+  }
+
+  #tally-screen.visible {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .tally-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 1.6rem;
+    color: #ffd700;
+    letter-spacing: 0.1em;
+    text-shadow: 0 0 30px rgba(255,215,0,0.5);
+  }
+
+  .tally-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 420px;
+  }
+
+  .tally-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    opacity: 0;
+    transform: translateX(-30px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+
+  .tally-row.show {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  .tally-house {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 1.1rem;
+    width: 130px;
+    text-align: right;
+  }
+
+  .tally-bar-wrap {
+    flex: 1;
+    height: 28px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .tally-bar {
+    height: 100%;
+    width: 0%;
+    border-radius: 4px;
+    transition: width 1.2s cubic-bezier(0.4,0,0.2,1);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 10px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: rgba(0,0,0,0.7);
+  }
+
+  .bar-elliott { background: linear-gradient(90deg, #b8960a, #ffe066); }
+  .bar-fraser  { background: linear-gradient(90deg, #0288d1, #4fc3f7); }
+  .bar-jackson { background: linear-gradient(90deg, #388e3c, #81c784); }
+  .bar-bradman { background: linear-gradient(90deg, #c62828, #ef5350); }
+
+  .tally-count {
+    font-size: 1.2rem;
+    width: 40px;
+    color: #a89060;
+  }
+
+  .tally-wins-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    color: #444;
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  /* Gradient overlays to fade edge of scroll */
+  .fade-top, .fade-bottom {
+    position: fixed;
+    left: 0; right: 0;
+    height: 140px;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .fade-top    { top: 0;    background: linear-gradient(to bottom, #0a0a0f, transparent); }
+  .fade-bottom { bottom: 0; background: linear-gradient(to top,   #0a0a0f, transparent); }
+</style>
+</head>
+<body>
+
+<!-- Starfield -->
+<div class="stars" id="stars"></div>
+
+<!-- Gradient fades -->
+<div class="fade-top"></div>
+<div class="fade-bottom"></div>
+
+<!-- Scrolling credits -->
+<div id="credits-wrap">
+  <div id="credits">
+    <div class="main-title">Historical<br>House Winners</div>
+    <div class="subtitle">Annual Champions</div>
+
+    <div class="year-block">
+      <div class="year-label">2019</div>
+      <div class="winner-name elliott">Elliott</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="year-block">
+      <div class="year-label">2020</div>
+      <div class="winner-name elliott">Elliott</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="year-block">
+      <div class="year-label">2021</div>
+      <div class="winner-name fraser">Fraser</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="year-block">
+      <div class="year-label">2022</div>
+      <div class="winner-name elliott">Elliott</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="year-block">
+      <div class="year-label">2023</div>
+      <div class="winner-name jackson">Jackson</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="year-block">
+      <div class="year-label">2024</div>
+      <div class="winner-name jackson">Jackson</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="year-block">
+      <div class="year-label">2025</div>
+      <div class="winner-name jackson">Jackson</div>
+    </div>
+  </div>
+</div>
+
+<!-- Tally screen -->
+<div id="tally-screen">
+  <div class="tally-title">All-Time Tally</div>
+  <div class="tally-wins-label">Total Championship Wins</div>
+  <div class="tally-grid" id="tally-grid"></div>
+</div>
+
+<script>
+  // Stars
+  const starsEl = document.getElementById('stars');
+  for (let i = 0; i < 120; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = Math.random() * 2.5 + 0.5;
+    const minOp = (Math.random() * 0.2).toFixed(2);
+    const maxOp = (Math.random() * 0.6 + 0.2).toFixed(2);
+    s.style.cssText = `
+      width:${size}px; height:${size}px;
+      left:${Math.random()*100}%;
+      top:${Math.random()*100}%;
+      --d:${(Math.random()*3+1).toFixed(1)}s;
+      --min:${minOp};
+      --max:${maxOp};
+      animation-delay:${(Math.random()*3).toFixed(1)}s;
+    `;
+    starsEl.appendChild(s);
+  }
+
+  // Tally data
+  const data = [
+    { house: 'Jackson', count: 3, cls: 'jackson' },
+    { house: 'Elliott', count: 3, cls: 'elliott' },
+    { house: 'Fraser',  count: 1, cls: 'fraser'  },
+    { house: 'Bradman', count: 0, cls: 'bradman'  },
+  ];
+  const maxCount = Math.max(...data.map(d => d.count));
+
+  const grid = document.getElementById('tally-grid');
+  data.forEach(d => {
+    const row = document.createElement('div');
+    row.className = 'tally-row';
+    row.innerHTML = `
+      <div class="tally-house ${d.cls}">${d.house}</div>
+      <div class="tally-bar-wrap">
+        <div class="tally-bar bar-${d.cls}" data-pct="${maxCount ? (d.count/maxCount*100) : 0}">${d.count > 0 ? d.count + (d.count === 1 ? ' win' : ' wins') : ''}</div>
+      </div>
+      <div class="tally-count">${d.count}</div>
+    `;
+    grid.appendChild(row);
+  });
+
+  // After 30.5s show tally
+  setTimeout(() => {
+    const tally = document.getElementById('tally-screen');
+    tally.classList.add('visible');
+
+    // Animate rows in one by one
+    const rows = tally.querySelectorAll('.tally-row');
+    rows.forEach((row, i) => {
+      setTimeout(() => {
+        row.classList.add('show');
+        // Animate bar
+        const bar = row.querySelector('.tally-bar');
+        setTimeout(() => {
+          bar.style.width = bar.dataset.pct + '%';
+        }, 100);
+      }, i * 300 + 400);
+    });
+  }, 31000);
+</script>
+</body>
+</html>
